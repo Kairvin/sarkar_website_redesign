@@ -4,6 +4,7 @@ import { ArrowUpRight, ArrowRight, ArrowLeft, Minus, Plus, ShoppingBag, Droplets
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import BottleScene, { type BottleSceneHandle } from './bottle-scene';
+import FlyToBag, { type FlyToBagHandle } from './fly-to-bag';
 import { products, type ProductKey, money, type Cart, readCart, cartUrl } from './products';
 
 function ProductCopyContent({
@@ -17,7 +18,7 @@ function ProductCopyContent({
   product: typeof products[ProductKey];
   quantity: number;
   onQuantityChange: (fn: (q: number) => number) => void;
-  onAdd: () => void;
+  onAdd: (rect?: DOMRect) => void;
   switching: boolean;
   productKey: ProductKey;
 }) {
@@ -57,7 +58,7 @@ function ProductCopyContent({
         <div className="price"><strong>{money(p.price)}</strong><span>Inclusive of all taxes</span></div>
       </div>
       <div className="purchase-actions">
-        <button className="add-button" onClick={onAdd} disabled={switching}>
+        <button className="add-button" onClick={e => onAdd(e.currentTarget.getBoundingClientRect())} disabled={switching}>
           <span className="btn-label">Add to bag</span>
           <span className="btn-icon-wrap"><Plus size={18} /></span>
         </button>
@@ -82,7 +83,11 @@ export default function Home() {
   const [notice, setNotice] = useState('');
   const [ready, setReady] = useState(false);
   const [switching, setSwitching] = useState(false);
+  const [bagBumping, setBagBumping] = useState(false);
+  const [countPopping, setCountPopping] = useState(false);
 
+  const flyRef = useRef<FlyToBagHandle>(null);
+  const bagButtonRef = useRef<HTMLButtonElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BottleSceneHandle>(null);
   const selectedRef = useRef<ProductKey>('orion');
@@ -185,10 +190,29 @@ export default function Home() {
       switchLock.current = false;
     }
   }
-  function add() {
-    setCart(c => ({ ...c, [selected]: Math.min(99, (c[selected] || 0) + quantity) }));
-    setNotice(`${quantity === 1 ? p.name : quantity + ' × ' + p.name} added to your bag`);
-    setBagOpen(true);
+  function add(btnRect?: DOMRect) {
+    const targetProduct = selected;
+    const addedQty = quantity;
+
+    if (btnRect && bagButtonRef.current && flyRef.current) {
+      const bagRect = bagButtonRef.current.getBoundingClientRect();
+      flyRef.current.fly(btnRect, bagRect, targetProduct, () => {
+        setCart(c => ({ ...c, [targetProduct]: Math.min(99, (c[targetProduct] || 0) + addedQty) }));
+        setNotice(`${addedQty === 1 ? products[targetProduct].name : addedQty + ' × ' + products[targetProduct].name} added to your bag`);
+        setBagBumping(true);
+        setCountPopping(true);
+        setTimeout(() => setBagBumping(false), 600);
+        setTimeout(() => setCountPopping(false), 600);
+
+        setTimeout(() => {
+          setBagOpen(true);
+        }, 300);
+      });
+    } else {
+      setCart(c => ({ ...c, [targetProduct]: Math.min(99, (c[targetProduct] || 0) + addedQty) }));
+      setNotice(`${addedQty === 1 ? p.name : addedQty + ' × ' + p.name} added to your bag`);
+      setBagOpen(true);
+    }
   }
   function adjust(key: ProductKey, delta: number) {
     setCart(c => {
@@ -222,6 +246,7 @@ export default function Home() {
     return () => lifecycle.abort();
   }, []);
   return <main className={`atelier theme-${selected}`}>
+    <FlyToBag ref={flyRef} />
     <a href="#product" className="skip-link">Skip to fragrance</a>
     <div className="atmosphere" aria-hidden="true">
       <div className={`atmosphere-layer atmosphere-base theme-${baseTheme}`} />
@@ -235,8 +260,14 @@ export default function Home() {
         <a href="#product" className="nav-selected">The collection</a>
         <a href="https://www.sarkar.store/pages/know-sarkar" target="_blank" rel="noreferrer">Our story <ArrowUpRight size={13} /></a>
       </nav>
-      <button className="bag-button" onClick={() => setBagOpen(true)} aria-label={`Shopping bag, ${count} items`}>
-        <ShoppingBag size={18} strokeWidth={1.4} /><span>Bag</span><span className="bag-count">{count}</span>
+      <button
+        ref={bagButtonRef}
+        className={`bag-button ${bagBumping ? 'bag-bump' : ''}`}
+        onClick={() => setBagOpen(true)}
+        aria-label={`Shopping bag, ${count} items`}
+      >
+        <ShoppingBag size={18} strokeWidth={1.4} /><span>Bag</span>
+        <span className={`bag-count ${countPopping ? 'count-pop' : ''}`}>{count}</span>
       </button>
     </header>
     <section className="product-stage" id="product" aria-label={`${p.name} perfume`}>
@@ -281,8 +312,9 @@ export default function Home() {
     </section>
     <footer className="product-footer"><span><Droplets size={16} strokeWidth={1.3}/>25% oil concentration</span><span><Flower2 size={16} strokeWidth={1.3}/>Cruelty free</span><span><span className="france-flag"/>Formulated in France</span><a href="https://www.sarkar.store/" target="_blank" rel="noreferrer">Explore the house <ArrowRight size={14}/></a></footer>
     <div className="sr-only" role="status" aria-live="polite">{notice}</div>
-    <Sheet open={bagOpen} onOpenChange={setBagOpen}><SheetContent className="cart-sheet" showCloseButton={false}>
-      <div className="cart-heading"><SheetTitle>Your bag <span>({count})</span></SheetTitle><button onClick={()=>setBagOpen(false)} aria-label="Close bag"><X size={22}/></button></div>
+    <Sheet open={bagOpen} onOpenChange={setBagOpen}>
+      <SheetContent className={`cart-sheet theme-${selected}`} showCloseButton={false}>
+        <div className="cart-heading"><SheetTitle>Your bag <span>({count})</span></SheetTitle><button onClick={()=>setBagOpen(false)} aria-label="Close bag"><X size={22}/></button></div>
       <SheetDescription>Find your signature. Leave an impression.</SheetDescription>
       {count===0?<div className="empty-bag"><ShoppingBag size={40} strokeWidth={1}/><h2>Your next signature awaits.</h2><button className="add-button" onClick={()=>setBagOpen(false)}>Explore the collection</button></div>:<>
         <div className="cart-items">{Object.entries(cart).map(([key,q])=>{const item=products[key as ProductKey];return <div className="cart-item" key={key}><div className={`cart-photo theme-${key}`}><img src={`/models/${key}-studio.png`} alt={`${item.name} bottle`}/></div><div className="cart-item-info"><h3>{item.name}</h3><p>Parfum / 100 ml</p><div className="cart-item-bottom"><div className="quantity"><button aria-label={`Remove one ${item.name}`} onClick={()=>adjust(key as ProductKey,-1)}><Minus size={12}/></button><output>{q}</output><button aria-label={`Add one ${item.name}`} onClick={()=>adjust(key as ProductKey,1)} disabled={(q||0)>=99}><Plus size={12}/></button></div><strong>{money(item.price*(q||0))}</strong></div></div></div>})}</div>

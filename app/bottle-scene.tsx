@@ -53,7 +53,7 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
       floorFrom: THREE.Color;
       floorTo: THREE.Color;
     };
-    let current: Exhibit | null = null, slide: Slide | null = null, targetKey = product;
+    let current: Exhibit | null = null, slide: Slide | null = null, targetKey: ProductKey | null = null;
     let playhead = 0, hovered = false, px = 0, turn = 0, drag = false, lastX = 0, totalDrag = 0;
     const loader = new GLTFLoader(), cache = new Map<ProductKey, Exhibit>(), pending = new Map<ProductKey, Promise<Exhibit>>();
 
@@ -195,7 +195,7 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
     }
 
     async function syncProduct(key: ProductKey) {
-      if (targetKey === key || slide) return;
+      if ((targetKey === key && current) || slide) return;
       if (!current) {
         targetKey = key;
         try {
@@ -394,7 +394,30 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
       renderer.dispose();
       renderer.domElement.remove();
     };
-  },[]);
-  return <div className="bottle-scene-wrap"><div ref={host} className="bottle-canvas" role="button" tabIndex={0} aria-label={`${products[product].name} interactive 3D bottle. Move closer to levitate, drag to rotate, or press Enter to open the lid. Arrow keys rotate.`} aria-pressed={opened}/>{status==='loading'&&<span className="model-loading" role="status">Preparing your fragrance…</span>}{status==='error'&&<div className="model-fallback"><img src={`/models/${product}-studio.png`} alt={`${products[product].name} studio render`}/><p>Studio view · 3D is unavailable on this device</p></div>}</div>
+  }, []);
+  return (
+    <div className="bottle-scene-wrap">
+      <div
+        ref={host}
+        className="bottle-canvas"
+        role="button"
+        tabIndex={0}
+        aria-label={`${products[product].name} interactive 3D bottle. Move closer to levitate, drag to rotate, or press Enter to open the lid. Arrow keys rotate.`}
+        aria-pressed={opened}
+      />
+      {status === 'loading' && (
+        <div className="model-fallback model-loading-fallback">
+          <img src={`/models/${product}-studio.png`} alt={`${products[product].name} bottle`} />
+          <span className="model-loading" role="status">Preparing your fragrance…</span>
+        </div>
+      )}
+      {status === 'error' && (
+        <div className="model-fallback">
+          <img src={`/models/${product}-studio.png`} alt={`${products[product].name} studio render`} />
+          <p>Studio view · 3D is unavailable on this device</p>
+        </div>
+      )}
+    </div>
+  );
 });
 export default BottleScene;
