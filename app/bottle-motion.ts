@@ -1,5 +1,5 @@
 // Shared, deterministic choreography. Durations are in seconds.
-export const REVEAL_DURATION = 1.4;
+export const REVEAL_DURATION = 1.15;
 export const SLIDE_DURATION = 0.95;
 
 export function bezier(x: number, x1: number, y1: number, x2: number, y2: number): number {
@@ -17,7 +17,7 @@ export function bezier(x: number, x1: number, y1: number, x2: number, y2: number
 
 // Silky luxury easing curves
 export const easeOut = (t: number) => bezier(t, 0.16, 1, 0.3, 1);
-export const easeInOut = (t: number) => bezier(t, 0.65, 0, 0.25, 1);
+export const easeInOut = (t: number) => bezier(t, 0.55, 0, 0.25, 1);
 export const butterEase = (t: number) => bezier(t, 0.22, 1, 0.36, 1);
 
 export interface RevealPose {
@@ -31,28 +31,28 @@ export interface RevealPose {
 }
 
 /**
- * 2-Stage Keyframe Choreography:
- * Stage 1 (0.0 to ~0.45): Bottle smoothly floats up from pedestal with subtle tilt. Cap stays sealed.
- * Stage 2 (~0.45 to 1.0): Bottle stays suspended while cap smoothly twists (yaw) and glides upward (+1.55),
- * unveiling the chrome atomizer and nozzle.
+ * 2-Stage Keyframe Choreography (duration 1.15s for brisk, responsive luxury pacing):
+ * Stage 1 (0.0 to ~0.35s): Bottle levitates smoothly from pedestal with subtle tilt. Cap stays sealed.
+ * Stage 2 (~0.20s to 1.15s): Bottle stays suspended while cap gracefully twists (yaw) and lifts (+0.82),
+ * cleanly revealing the atomizer with ample headroom so the cap stays safely within frame.
  */
 export function revealPose(time: number): RevealPose {
   const norm = Math.min(1, Math.max(0, time / REVEAL_DURATION));
   
-  // Phase 1: Bottle levitation (active from 0.0 to 0.52)
-  const liftProgress = butterEase(Math.min(1, norm / 0.52));
-  const lift = liftProgress * 0.82;
-  const tilt = -liftProgress * 0.045;
-  const pitch = liftProgress * 0.03;
+  // Phase 1: Bottle levitation (active from 0.0 to ~0.36 of total, ~0.4s)
+  const liftProgress = butterEase(Math.min(1, norm / 0.36));
+  const lift = liftProgress * 0.38;
+  const tilt = -liftProgress * 0.035;
+  const pitch = liftProgress * 0.02;
 
-  // Phase 2: Cap rotation & reveal (active from 0.42 to 1.0)
-  const capRaw = Math.max(0, norm - 0.42) / 0.58;
+  // Phase 2: Cap rotation & reveal (starts at 0.20, smooth twist & lift)
+  const capRaw = Math.max(0, norm - 0.20) / 0.80;
   const capProgress = easeInOut(Math.min(1, capRaw));
   
-  const capY = 4.44 + capProgress * 1.55;
-  const capX = capProgress * 0.22;
-  const capYaw = capProgress * 1.85; // Smooth ~106° rotational twist
-  const capTilt = -capProgress * 0.12;
+  const capY = 4.44 + capProgress * 0.82;
+  const capX = capProgress * 0.12;
+  const capYaw = capProgress * 1.65; // Smooth ~95° rotational twist
+  const capTilt = -capProgress * 0.07;
 
   return {
     lift,

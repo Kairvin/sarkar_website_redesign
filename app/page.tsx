@@ -1,96 +1,188 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { ArrowUpRight, ArrowRight, ArrowLeft, Minus, Plus, ShoppingBag, Droplets, Flower2, Truck, RotateCcw, X, Check } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import BottleScene, { type BottleSceneHandle } from './bottle-scene';
 import { products, type ProductKey, money, type Cart, readCart, cartUrl } from './products';
 
-export default function Home() {
-  const [selected,setSelected]=useState<ProductKey>('orion');
-  const [quantity,setQuantity]=useState(1);
-  const [cart,setCart]=useState<Cart>({});
-  const [bagOpen,setBagOpen]=useState(false);
-  const [opened,setOpened]=useState(false);
-  const [notice,setNotice]=useState('');
-  const [ready,setReady]=useState(false);
-  const [switching,setSwitching]=useState(false);
-  const [themeFrom,setThemeFrom]=useState<ProductKey>('orion');
-  const copyRef=useRef<HTMLDivElement>(null),washRef=useRef<HTMLDivElement>(null);
-  const sceneRef=useRef<BottleSceneHandle>(null),selectedRef=useRef<ProductKey>('orion'),switchLock=useRef(false);
-  selectedRef.current=selected;
-  const animations=useRef<Animation[]>([]);
-  useEffect(()=>()=>animations.current.forEach(animation=>animation.cancel()),[]);
-  const p=products[selected];
-  const keys=Object.keys(products) as ProductKey[];
-  const index=keys.indexOf(selected);
+function ProductCopyContent({
+  product: p,
+  quantity,
+  onQuantityChange,
+  onAdd,
+  switching,
+  productKey,
+}: {
+  product: typeof products[ProductKey];
+  quantity: number;
+  onQuantityChange: (fn: (q: number) => number) => void;
+  onAdd: () => void;
+  switching: boolean;
+  productKey: ProductKey;
+}) {
+  return (
+    <>
+      <div className="breadcrumb"><a href="#product">The collection</a><span>/</span><span>{p.name}</span></div>
+      <div className="edition"><span className="tiny-cross">✣</span> A fragrance by Bhuvan Bam</div>
+      <h1>{p.name}</h1>
+      <p className="character">{p.character}</p>
+      <p className="description">{p.description}</p>
+      <div className="scent-signature"><span>{p.family}</span><i /><span>Unisex parfum</span></div>
+      <Tabs defaultValue="notes" key={productKey} className="details-tabs">
+        <TabsList variant="line" className="detail-tabs-list">
+          <TabsTrigger value="notes">Fragrance notes</TabsTrigger>
+          <TabsTrigger value="ritual">The ritual</TabsTrigger>
+          <TabsTrigger value="details">Details</TabsTrigger>
+        </TabsList>
+        <TabsContent value="notes">
+          <div className="notes-grid">
+            <div><span>Opening</span><p>{p.notes[0]}</p></div>
+            <div><span>Heart</span><p>{p.notes[1]}</p></div>
+            <div><span>Trail</span><p>{p.notes[2]}</p></div>
+          </div>
+        </TabsContent>
+        <TabsContent value="ritual"><p className="tab-paragraph">{p.occasion}. Spray 15–20 cm from your pulse points. Let the fragrance settle naturally on your skin.</p></TabsContent>
+        <TabsContent value="details"><p className="tab-paragraph">100 ml / 3.38 fl. oz. Parfum with 25% oil concentration. Formulated in France. Made in India.</p></TabsContent>
+      </Tabs>
+      <div className="purchase-summary">
+        <div className="purchase-options">
+          <div className="size-choice"><span>100 ml</span><span>Parfum</span><Check size={14} /></div>
+          <div className="quantity" aria-label="Quantity">
+            <button onClick={() => onQuantityChange(q => Math.max(1, q - 1))} disabled={quantity <= 1} aria-label="Decrease quantity"><Minus size={14} /></button>
+            <output aria-live="polite">{quantity}</output>
+            <button onClick={() => onQuantityChange(q => Math.min(99, q + 1))} disabled={quantity >= 99} aria-label="Increase quantity"><Plus size={14} /></button>
+          </div>
+        </div>
+        <div className="price"><strong>{money(p.price)}</strong><span>Inclusive of all taxes</span></div>
+      </div>
+      <div className="purchase-actions">
+        <button className="add-button" onClick={onAdd} disabled={switching}>
+          <span className="btn-label">Add to bag</span>
+          <span className="btn-icon-wrap"><Plus size={18} /></span>
+        </button>
+        <a className="buy-button" aria-disabled={switching} onClick={event => { if (switching) event.preventDefault(); }} href={cartUrl({ [productKey]: quantity })} target="_blank" rel="noreferrer">
+          <span className="btn-label">Buy now</span>
+          <span className="btn-icon-wrap"><ArrowUpRight size={17} /></span>
+        </a>
+      </div>
+      <p className="shipping"><Truck size={14} /> Ships within 24–36 hours <span>Secure checkout at Sarkar</span></p>
+    </>
+  );
+}
 
-  const count=Object.values(cart).reduce((a,b)=>a+(b||0),0);
-  const subtotal=Object.entries(cart).reduce((sum,[key,q])=>sum+products[key as ProductKey].price*(q||0),0);
-  useEffect(()=>{setCart(readCart());const key=new URLSearchParams(location.search).get('fragrance');if(key && key in products)setSelected(key as ProductKey);setReady(true);},[]);
-  useEffect(()=>{if(ready)try{localStorage.setItem('sarkar-concept-bag',JSON.stringify(cart))}catch{}},[cart,ready]);
+export default function Home() {
+  const [selected, setSelected] = useState<ProductKey>('orion');
+  const [baseTheme, setBaseTheme] = useState<ProductKey>('orion');
+  const [incomingTheme, setIncomingTheme] = useState<ProductKey | null>(null);
+  const [quantity, setQuantity] = useState(1);
+  const [cart, setCart] = useState<Cart>({});
+  const [bagOpen, setBagOpen] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [ready, setReady] = useState(false);
+  const [switching, setSwitching] = useState(false);
+
+  const copyRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<BottleSceneHandle>(null);
+  const selectedRef = useRef<ProductKey>('orion');
+  const switchLock = useRef(false);
+  selectedRef.current = selected;
+
+  const p = products[selected];
+  const keys = Object.keys(products) as ProductKey[];
+  const index = keys.indexOf(selected);
+
+  const count = Object.values(cart).reduce((a, b) => a + (b || 0), 0);
+  const subtotal = Object.entries(cart).reduce((sum, [key, q]) => sum + products[key as ProductKey].price * (q || 0), 0);
+  useEffect(() => {
+    setCart(readCart());
+    const key = new URLSearchParams(location.search).get('fragrance');
+    if (key && key in products) {
+      setSelected(key as ProductKey);
+      setBaseTheme(key as ProductKey);
+    }
+    setReady(true);
+  }, []);
+  useEffect(() => { if (ready) try { localStorage.setItem('sarkar-concept-bag', JSON.stringify(cart)); } catch {} }, [cart, ready]);
+
   async function choose(key: ProductKey, direction: 1 | -1 = 1) {
     if (switchLock.current || key === selectedRef.current) return;
     switchLock.current = true;
     setSwitching(true);
     setOpened(false);
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    try {
-      await sceneRef.current?.prepare(key);
-      // Start bottle transition immediately in parallel with text transition
-      const bottleTransition = sceneRef.current?.transitionTo(key, direction);
-      
-      // Text smoothly disappears to the left
-      const outgoing = copyRef.current?.animate(
+
+    // 1. Immediately launch 3D bottle slide with zero lag
+    const bottleTransition = sceneRef.current?.transitionTo(key, direction);
+
+    // 2. Smoothly flow current text rightward into complete fade-out
+    if (copyRef.current) {
+      const flowOut = copyRef.current.animate(
         [
-          { opacity: 1, transform: 'translateX(0)', filter: 'blur(0px)' },
-          { opacity: 0, transform: reduced ? 'none' : 'translateX(-32px)', filter: reduced ? 'none' : 'blur(4px)' }
+          { opacity: 1, transform: 'translateX(0px)', filter: 'blur(0px)' },
+          { opacity: 0, transform: 'translateX(40px)', filter: 'blur(6px)' }
         ],
-        { duration: reduced ? 80 : 190, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
+        { duration: 200, easing: 'cubic-bezier(0.4, 0, 0.7, 1)', fill: 'forwards' }
       );
-      if (outgoing) {
-        animations.current.push(outgoing);
-        await outgoing.finished;
+      await flowOut.finished.catch(() => {});
+      if (copyRef.current) {
+        copyRef.current.style.opacity = '0';
       }
+      flowOut.cancel();
+    }
 
-      flushSync(() => {
-        setThemeFrom(selectedRef.current);
-        setSelected(key);
-        setQuantity(1);
-        setNotice('');
-      });
+    // 3. Switch data while completely hidden - zero overlap possible
+    setSelected(key);
+    setIncomingTheme(key);
+    setQuantity(1);
+    setNotice('');
 
-      const url = new URL(location.href);
-      url.searchParams.set('fragrance', key);
-      history.replaceState(null, '', url);
+    const url = new URL(location.href);
+    url.searchParams.set('fragrance', key);
+    history.replaceState(null, '', url);
 
-      // Other perfume's description slides in smoothly from the right side
-      const incoming = copyRef.current?.animate(
-        [
-          { opacity: 0, transform: reduced ? 'none' : 'translateX(45px)', filter: reduced ? 'none' : 'blur(5px)' },
-          { opacity: 1, transform: 'translateX(0)', filter: 'blur(0px)' }
-        ],
-        { duration: reduced ? 120 : 640, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
-      );
+    // 4. Smoothly flow new text rightward into resting position
+    requestAnimationFrame(() => {
+      if (copyRef.current) {
+        const flowIn = copyRef.current.animate(
+          [
+            { opacity: 0, transform: 'translateX(-40px)', filter: 'blur(6px)' },
+            { opacity: 1, transform: 'translateX(0px)', filter: 'blur(0px)' }
+          ],
+          { duration: 480, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
+        );
+        flowIn.finished
+          .then(() => {
+            flowIn.cancel();
+            if (copyRef.current) {
+              copyRef.current.style.opacity = '';
+              copyRef.current.style.transform = '';
+              copyRef.current.style.filter = '';
+            }
+          })
+          .catch(() => {});
+      }
+    });
 
-      const atmosphere = washRef.current?.animate(
-        [{ opacity: 0 }, { opacity: 1 }],
-        { duration: reduced ? 120 : 800, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
-      );
+    // 5. Match the 950ms luxury slide & bloom choreo
+    const animationDelay = new Promise(resolve => setTimeout(resolve, 950));
 
-      if (incoming) animations.current.push(incoming);
-      if (atmosphere) animations.current.push(atmosphere);
-      await Promise.all([bottleTransition, incoming?.finished, atmosphere?.finished]);
+    try {
+      await Promise.all([bottleTransition, animationDelay]);
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
         setNotice('This fragrance could not load. Please try again.');
       }
     } finally {
-      animations.current.forEach(animation => animation.cancel());
-      animations.current = [];
-      switchLock.current = false;
+      if (copyRef.current) {
+        copyRef.current.style.opacity = '';
+        copyRef.current.style.transform = '';
+        copyRef.current.style.filter = '';
+      }
+      setBaseTheme(key);
+      setIncomingTheme(null);
       setSwitching(false);
+      switchLock.current = false;
     }
   }
   function add() {
@@ -132,8 +224,10 @@ export default function Home() {
   return <main className={`atelier theme-${selected}`}>
     <a href="#product" className="skip-link">Skip to fragrance</a>
     <div className="atmosphere" aria-hidden="true">
-      <div className={`atmosphere-layer theme-${themeFrom}`} />
-      <div ref={washRef} className={`atmosphere-layer theme-${selected}`} />
+      <div className={`atmosphere-layer atmosphere-base theme-${baseTheme}`} />
+      {incomingTheme && (
+        <div className={`atmosphere-layer atmosphere-incoming theme-${incomingTheme}`} key={incomingTheme} />
+      )}
     </div>
     <header className="site-header">
       <a className="wordmark" href="/" aria-label="Sarkar home">SARKAR<span>THE ONE & ONLY</span></a>
@@ -147,50 +241,14 @@ export default function Home() {
     </header>
     <section className="product-stage" id="product" aria-label={`${p.name} perfume`}>
       <div className="product-copy" ref={copyRef} aria-busy={switching}>
-        <div className="breadcrumb"><a href="#product">The collection</a><span>/</span><span>{p.name}</span></div>
-        <div className="edition"><span className="tiny-cross">✣</span> A fragrance by Bhuvan Bam</div>
-        <h1>{p.name}</h1>
-        <p className="character">{p.character}</p>
-        <p className="description">{p.description}</p>
-        <div className="scent-signature"><span>{p.family}</span><i /><span>Unisex parfum</span></div>
-        <Tabs defaultValue="notes" className="details-tabs">
-          <TabsList variant="line" className="detail-tabs-list">
-            <TabsTrigger value="notes">Fragrance notes</TabsTrigger>
-            <TabsTrigger value="ritual">The ritual</TabsTrigger>
-            <TabsTrigger value="details">Details</TabsTrigger>
-          </TabsList>
-          <TabsContent value="notes">
-            <div className="notes-grid">
-              <div><span>Opening</span><p>{p.notes[0]}</p></div>
-              <div><span>Heart</span><p>{p.notes[1]}</p></div>
-              <div><span>Trail</span><p>{p.notes[2]}</p></div>
-            </div>
-          </TabsContent>
-          <TabsContent value="ritual"><p className="tab-paragraph">{p.occasion}. Spray 15–20 cm from your pulse points. Let the fragrance settle naturally on your skin.</p></TabsContent>
-          <TabsContent value="details"><p className="tab-paragraph">100 ml / 3.38 fl. oz. Parfum with 25% oil concentration. Formulated in France. Made in India.</p></TabsContent>
-        </Tabs>
-        <div className="purchase-summary">
-          <div className="purchase-options">
-            <div className="size-choice"><span>100 ml</span><span>Parfum</span><Check size={14} /></div>
-            <div className="quantity" aria-label="Quantity">
-              <button onClick={() => setQuantity(q => Math.max(1, q - 1))} disabled={quantity <= 1} aria-label="Decrease quantity"><Minus size={14} /></button>
-              <output aria-live="polite">{quantity}</output>
-              <button onClick={() => setQuantity(q => Math.min(99, q + 1))} disabled={quantity >= 99} aria-label="Increase quantity"><Plus size={14} /></button>
-            </div>
-          </div>
-          <div className="price"><strong>{money(p.price)}</strong><span>Inclusive of all taxes</span></div>
-        </div>
-        <div className="purchase-actions">
-          <button className="add-button" onClick={add} disabled={switching}>
-            <span className="btn-label">Add to bag</span>
-            <span className="btn-icon-wrap"><Plus size={18} /></span>
-          </button>
-          <a className="buy-button" aria-disabled={switching} onClick={event => { if (switching) event.preventDefault(); }} href={cartUrl({ [selected]: quantity })} target="_blank" rel="noreferrer">
-            <span className="btn-label">Buy now</span>
-            <span className="btn-icon-wrap"><ArrowUpRight size={17} /></span>
-          </a>
-        </div>
-        <p className="shipping"><Truck size={14} /> Ships within 24–36 hours <span>Secure checkout at Sarkar</span></p>
+        <ProductCopyContent
+          product={p}
+          quantity={quantity}
+          onQuantityChange={setQuantity}
+          onAdd={add}
+          switching={switching}
+          productKey={selected}
+        />
       </div>
       <div className="product-visual">
         <div className="visual-caption"><span>THE ONE & ONLY</span><span>100 ml / 3.38 fl. oz.</span></div>

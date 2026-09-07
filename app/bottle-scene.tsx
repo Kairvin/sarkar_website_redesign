@@ -22,7 +22,7 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
     renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
     renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;el.appendChild(renderer.domElement);
     const scene=new THREE.Scene();
-    const camera=new THREE.PerspectiveCamera(30,1,.1,100);camera.position.set(.15,6.1,18.9);camera.lookAt(0,3.95,0);
+    const camera=new THREE.PerspectiveCamera(30,1,.1,100);camera.position.set(.15,5.6,22.2);camera.lookAt(0,3.65,0);
     const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment();
     const env=pmrem.fromScene(room,.035);scene.environment=env.texture;scene.environmentIntensity=.85;room.dispose();pmrem.dispose();
     scene.add(new THREE.AmbientLight(0xe4edff,1));
@@ -144,49 +144,58 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
       el.dataset.transition = 'idle';
     }
 
-    async function transitionTo(key: ProductKey, direction: 1 | -1) {
-      if (disposed || (targetKey === key && current)) return;
-      const next = await load(key);
-      if (disposed) return;
-      if (slide) finishSlide();
-      targetKey = key;
-      hovered = false;
-      playhead = 0;
-      turn = 0;
-      applyPose(next, 0);
-      next.root.rotation.y = 0;
-      next.root.rotation.z = 0;
-      next.root.position.x = 0;
+    function transitionTo(key: ProductKey, direction: 1 | -1): Promise<void> {
+      if (disposed || (targetKey === key && current)) return Promise.resolve();
 
-      if (!current || current === next) {
-        if (current) scene.remove(current.root);
-        current = next;
+      const startSlide = (next: Exhibit) => {
+        if (disposed) return Promise.resolve();
+        if (slide) finishSlide();
+        targetKey = key;
+        hovered = false;
+        playhead = 0;
+        turn = 0;
+        if (current) applyPose(current, 0);
+        applyPose(next, 0);
+        next.root.rotation.y = 0;
+        next.root.rotation.z = 0;
+        next.root.position.x = 0;
+
+        if (!current || current === next) {
+          if (current) scene.remove(current.root);
+          current = next;
+          scene.add(next.root);
+          plinthMat.color.set(products[key].floor);
+          setStatus('ready');
+          el.dataset.product = key;
+          return Promise.resolve();
+        }
+
         scene.add(next.root);
-        plinthMat.color.set(products[key].floor);
-        setStatus('ready');
+        next.root.position.x = direction * 9.2;
+        el.dataset.transition = 'sliding';
         el.dataset.product = key;
-        return;
-      }
+        return new Promise<void>(resolve => {
+          slide = {
+            from: current!,
+            to: next,
+            direction,
+            elapsed: 0,
+            resolve,
+            floorFrom: plinthMat.color.clone(),
+            floorTo: new THREE.Color(products[key].floor)
+          };
+        });
+      };
 
-      scene.add(next.root);
-      next.root.position.x = direction * 9.2;
-      el.dataset.transition = 'sliding';
-      el.dataset.product = key;
-      return new Promise<void>(resolve => {
-        slide = {
-          from: current!,
-          to: next,
-          direction,
-          elapsed: 0,
-          resolve,
-          floorFrom: plinthMat.color.clone(),
-          floorTo: new THREE.Color(products[key].floor)
-        };
-      });
+      const cached = cache.get(key);
+      if (cached) {
+        return startSlide(cached);
+      }
+      return load(key).then(next => startSlide(next));
     }
 
     async function syncProduct(key: ProductKey) {
-      if (targetKey === key && current) return;
+      if (targetKey === key || slide) return;
       if (!current) {
         targetKey = key;
         try {
@@ -223,16 +232,22 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
         return;
       }
 
+      // Do not trigger bottle hover when interacting with arrows or controls
+      const targetEl = e.target as HTMLElement | null;
+      if (targetEl?.closest?.('.fragrance-arrow, .scene-controls, .site-header, .cart-sheet')) {
+        hovered = false;
+        return;
+      }
+
       const box = el.getBoundingClientRect();
-      bottleCenter.set(0, 3.8, 0).project(camera);
+      bottleCenter.set(0, 3.5, 0).project(camera);
       const cx = box.left + (bottleCenter.x + 1) * box.width / 2;
       const cy = box.top + (1 - bottleCenter.y) * box.height / 2;
 
-      // Natural proximity: active if mouse is moving inside the visual container or within 380px of bottle
-      const insideBox = e.clientX >= box.left - 60 && e.clientX <= box.right + 20 &&
-                        e.clientY >= box.top - 40 && e.clientY <= box.bottom + 40;
+      // Focused proximity strictly around the bottle itself (radius 190px)
       const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
-      const inRange = insideBox || dist < 380;
+      const inVerticalBounds = e.clientY >= box.top + 20 && e.clientY <= box.bottom - 50;
+      const inRange = dist < 190 && inVerticalBounds;
 
       hovered = inRange;
       px = THREE.MathUtils.clamp((e.clientX - cx) / (box.width / 2), -1, 1);
@@ -273,7 +288,7 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
       if (!w || !h) return;
       renderer.setSize(w, h);
       camera.aspect = w / h;
-      camera.position.z = camera.aspect < .85 ? 23 : 18.9;
+      camera.position.z = camera.aspect < .85 ? 25.0 : 22.2;
       camera.updateProjectionMatrix();
     };
 
@@ -304,6 +319,8 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
       if (document.hidden) return;
 
       if (slide) {
+        hovered = false;
+        playhead = 0;
         slide.elapsed += dt;
         const progress = Math.min(1, slide.elapsed / SLIDE_DURATION);
         const pose = slidePose(progress, slide.direction);
@@ -314,11 +331,15 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
         plinthMat.color.lerpColors(slide.floorFrom, slide.floorTo, easeInOut(progress));
         if (progress === 1) finishSlide();
       } else if (current) {
-        const target = (openRef.current || hovered || drag) ? REVEAL_DURATION : 0;
-        // Smooth continuous interpolation towards target using dampening
-        const dampFactor = target > playhead ? 4.6 : 5.4;
-        playhead = THREE.MathUtils.damp(playhead, target, dampFactor, dt);
-        if (Math.abs(target - playhead) < 0.001) playhead = target;
+        const target = (openRef.current || (hovered && !slide) || drag) ? REVEAL_DURATION : 0;
+        
+        // Brisk, luxurious progression: prompt yet silky
+        const speed = target > playhead ? 1.45 : 1.65;
+        if (playhead < target) {
+          playhead = Math.min(target, playhead + dt * speed);
+        } else if (playhead > target) {
+          playhead = Math.max(target, playhead - dt * speed);
+        }
 
         applyPose(current, playhead);
         current.root.rotation.y = THREE.MathUtils.damp(current.root.rotation.y, turn + px * .08, 6.5, dt);
