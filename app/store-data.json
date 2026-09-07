@@ -1,0 +1,26 @@
+{
+  "orion": {
+    "id": 51783405601047,
+    "available": true,
+    "price": 149900,
+    "url": "/products/orion"
+  },
+  "noble": {
+    "id": 51783405895959,
+    "available": true,
+    "price": 149900,
+    "url": "/products/noble"
+  },
+  "regal": {
+    "id": 52556587696407,
+    "available": true,
+    "price": 149900,
+    "url": "/products/regal"
+  },
+  "throne": {
+    "id": 51783405633815,
+    "available": true,
+    "price": 249900,
+    "url": "/products/throne"
+  }
+}
