@@ -5,10 +5,13 @@ import {products,type ProductKey} from './products';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {createFragranceReveal} from './fragrance-reveal';
+import {advanceNoteTime, NOTE_RELEASE_TIME, NOTE_DURATION, NOTE_LAYOUT} from './note-motion';
 export type BottleSceneHandle={prepare:(key:ProductKey)=>Promise<void>;transitionTo:(key:ProductKey,direction:1|-1)=>Promise<void>};
 type Controller=BottleSceneHandle & {syncProduct:(key:ProductKey)=>void;reset:()=>void};
 const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolean;onOpenedChange:(value:boolean)=>void}>(function BottleScene({product,opened,onOpenedChange},ref){
   const host=useRef<HTMLDivElement>(null),controller=useRef<Controller|null>(null),openRef=useRef(opened),callback=useRef(onOpenedChange);
+  const noteLabels=useRef<HTMLDivElement>(null),noteAura=useRef<HTMLDivElement>(null);
   const [status,setStatus]=useState<'loading'|'ready'|'error'>('loading');
   openRef.current=opened;callback.current=onOpenedChange;
   useImperativeHandle(ref,()=>({prepare:async key=>{await controller.current?.prepare(key)},transitionTo:async(key,direction)=>{await controller.current?.transitionTo(key,direction)}}),[]);
@@ -38,7 +41,14 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
     const shadowTexture=new THREE.CanvasTexture(shadowCanvas);const shadowMat=new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false,opacity:.7});
     const shadow=new THREE.Mesh(new THREE.PlaneGeometry(4.4,4.4),shadowMat);shadow.rotation.x=-Math.PI/2;shadow.position.y=.001;scene.add(shadow);
 
+    const notes = createFragranceReveal(scene, camera, renderer.capabilities.getMaxAnisotropy());
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let noteTime = 0;
+    let viewWidth = 1, viewHeight = 1;
+    const prepareNotes = (key: ProductKey) => notes.load(key).catch(() => { el.dataset.noteAssets = 'unavailable'; });
+
     type Exhibit = {
+      key: ProductKey;
       root: THREE.Group;
       model: THREE.Group;
       lid: THREE.Object3D | null;
@@ -70,7 +80,7 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
       });
     }
 
-    function makeExhibit(model: THREE.Group): Exhibit {
+    function makeExhibit(model: THREE.Group, key: ProductKey): Exhibit {
       const root = new THREE.Group();
       root.add(model);
       let lid: THREE.Object3D | null = null;
@@ -92,7 +102,7 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
           }
         }
       });
-      return { root, model, lid, body };
+      return { key, root, model, lid, body };
     }
 
     function applyPose(ex: Exhibit, time: number) {
@@ -114,7 +124,7 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
       const inflight = pending.get(key);
       if (inflight) return inflight;
       const promise = loader.loadAsync(`/models/${key}.glb`).then(gltf => {
-        const ex = makeExhibit(gltf.scene);
+        const ex = makeExhibit(gltf.scene, key);
         if (disposed) {
           disposeExhibit(ex);
           throw new Error('Viewer closed');
@@ -151,6 +161,7 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
         if (disposed) return Promise.resolve();
         if (slide) finishSlide();
         targetKey = key;
+        void prepareNotes(key);
         hovered = false;
         playhead = 0;
         turn = 0;
@@ -202,6 +213,7 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
           const ex = await load(key);
           if (disposed || targetKey !== key) return;
           current = ex;
+          void prepareNotes(key);
           scene.add(ex.root);
           applyPose(ex, 0);
           el.dataset.product = key;
@@ -220,6 +232,7 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
 
     const bottleCenter = new THREE.Vector3();
     function move(e: PointerEvent) {
+      if (e.pointerType === 'touch') return;
       if (drag) {
         const dx = e.clientX - lastX;
         turn += dx * .006;
@@ -286,6 +299,7 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
     const resize = () => {
       const w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return;
+      viewWidth = w; viewHeight = h;
       renderer.setSize(w, h);
       camera.aspect = w / h;
       camera.position.z = camera.aspect < .85 ? 25.0 : 22.2;
@@ -318,7 +332,9 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
 
       if (document.hidden) return;
 
+      let noteOffset = 0, noteFade = 1, noteKey = current?.key ?? null;
       if (slide) {
+        noteKey = slide.from.key;
         hovered = false;
         playhead = 0;
         slide.elapsed += dt;
@@ -329,6 +345,9 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
         slide.to.root.position.x = pose.inX;
         slide.to.root.rotation.z = pose.inTilt;
         plinthMat.color.lerpColors(slide.floorFrom, slide.floorTo, easeInOut(progress));
+        noteOffset = pose.outX;
+        noteFade = 1 - Math.min(1, progress / .55);
+        noteTime = advanceNoteTime(noteTime, dt, false);
         if (progress === 1) finishSlide();
       } else if (current) {
         const target = (openRef.current || (hovered && !slide) || drag) ? REVEAL_DURATION : 0;
@@ -342,6 +361,8 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
         }
 
         applyPose(current, playhead);
+        const releaseNotes = notes.ready(current.key) && target > 0 && playhead >= NOTE_RELEASE_TIME;
+        noteTime = advanceNoteTime(noteTime, dt, releaseNotes);
         current.root.rotation.y = THREE.MathUtils.damp(current.root.rotation.y, turn + px * .08, 6.5, dt);
 
         const pose = revealPose(playhead);
@@ -355,11 +376,14 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
         }
       }
 
+      notes.update(noteTime, noteKey, reducedMotion.matches, noteOffset, noteFade, viewWidth, viewHeight, noteLabels.current);
+      if (noteAura.current) noteAura.current.style.opacity = String(noteKey && notes.ready(noteKey) ? Math.min(1, noteTime / NOTE_DURATION) * noteFade : 0);
+      el.dataset.notesProgress = String(noteKey ? Math.round(noteTime / NOTE_DURATION * 100) : 0);
       if (visible) renderer.render(scene, camera);
     }
 
     controller.current = {
-      prepare: async key => { await load(key); },
+      prepare: async key => { await load(key); await prepareNotes(key); },
       transitionTo,
       syncProduct: key => { void syncProduct(key); },
       reset
@@ -383,6 +407,7 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
       el.removeEventListener('keydown', keydown);
       window.removeEventListener('sarkar-reset', reset);
       cache.forEach(disposeExhibit);
+      notes.dispose();
       plinth.geometry.dispose();
       plinthMat.dispose();
       ring.geometry.dispose();
@@ -397,14 +422,21 @@ const BottleScene=forwardRef<BottleSceneHandle,{product:ProductKey;opened:boolea
   }, []);
   return (
     <div className="bottle-scene-wrap">
+      <div ref={noteAura} className="fragrance-note-aura" aria-hidden="true" />
       <div
         ref={host}
         className="bottle-canvas"
         role="button"
         tabIndex={0}
-        aria-label={`${products[product].name} interactive 3D bottle. Move closer to levitate, drag to rotate, or press Enter to open the lid. Arrow keys rotate.`}
+        aria-label={`${products[product].name} interactive 3D bottle. Move closer to levitate, drag to rotate, or press Enter to open the lid. Arrow keys rotate. Opening the lid reveals the fragrance notes and water droplets.`}
         aria-pressed={opened}
       />
+      <div ref={noteLabels} className="fragrance-note-labels" aria-hidden="true">
+        {NOTE_LAYOUT.map(note => <div className={`fragrance-note-label note-${note.id}`} key={note.id}>
+          <span className="note-tier">{note.title}</span>
+          <span className="note-ingredients" />
+        </div>)}
+      </div>
       {status === 'loading' && (
         <div className="model-fallback model-loading-fallback">
           <img src={`/models/${product}-studio.png`} alt={`${products[product].name} bottle`} />

@@ -39,3 +39,19 @@
 .cart-sheet[data-slot=sheet-content][data-starting-style],.cart-sheet[data-slot=sheet-content][data-ending-style]{transform:translateX(100%)!important;opacity:.15!important}
 .model-loading-fallback .model-loading{position:absolute;bottom:32px;top:auto;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.04em;opacity:.65}
 
+
+/* Fragrance ingredients share the bottle timeline and remain behind its silhouette. */
+.bottle-canvas{position:relative;z-index:1}
+.fragrance-note-aura{position:absolute;inset:12% 5% 13%;z-index:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 42% 43%,rgba(203,147,77,.18),rgba(226,192,144,.07) 42%,transparent 68%)}
+.fragrance-note-labels{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:visible}
+.fragrance-note-label{position:absolute;top:0;left:0;width:156px;opacity:0;text-align:center;color:#14191e;will-change:transform,opacity;text-shadow:0 1px 9px rgba(230,232,229,.75)}
+.note-tier{display:block;font-family:'Bodoni Moda',Georgia,serif;font-size:17px;line-height:1.25;font-weight:500;margin-bottom:5px}
+.note-ingredients{display:block;font-size:10px;line-height:1.6;font-weight:500;letter-spacing:.015em;opacity:.92}
+.note-ingredients>span{display:block}
+@media(max-width:1100px){.fragrance-note-label{width:130px}.note-tier{font-size:15px}.note-ingredients{font-size:9px}}
+@media(max-width:760px){.fragrance-note-label{width:100px}.note-tier{font-size:14px;margin-bottom:3px}.note-ingredients{font-size:9px;line-height:1.5}.fragrance-note-aura{inset:10% 0 15%}}
+@media(prefers-reduced-motion:reduce){.fragrance-note-label{will-change:opacity}}
+
+@media(max-width:760px){.fragrance-arrow{top:83%}}
+
+.scene-controls{z-index:5}
