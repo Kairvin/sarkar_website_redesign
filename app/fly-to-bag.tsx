@@ -116,7 +116,7 @@ function MiniatureBottle({
     keyLight.position.set(-4, 7, 6);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(products[product].wash, 2.5);
+    const rimLight = new THREE.DirectionalLight(products[product].floor, 2.5);
     rimLight.position.set(4, 5, -5);
     scene.add(rimLight);
 
@@ -317,7 +317,7 @@ function FlyingInstance({
   const rotationX = Math.sin(progress * Math.PI) * 0.32;
   const rotationZ = -Math.sin(progress * Math.PI) * 0.28;
 
-  const washColor = products[item.product].wash;
+  const washColor = products[item.product].floor;
 
   return (
     <div
