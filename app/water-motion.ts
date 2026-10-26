@@ -21,5 +21,12 @@ export function waterPose(time: number, index: number, reduced = false) {
 export function splashPose(time: number, reduced = false) {
   const p = clamp(time / 1.65);
   const travel = ease(p);
-  return { scale: reduced ? 1 : .42 + .58 * travel, rotation: reduced ? 0 : -.18 * (1 - travel), opacity: ease(p / .35) * (.72 - .38 * travel) };
+  return {
+    scale: reduced ? 1 : .42 + .58 * travel,
+    rotation: reduced ? 0 : -.18 * (1 - travel),
+    opacity: ease(p / .35) * (.72 - .38 * travel),
+    // Reveal the existing artwork clockwise over the full reversible timeline.
+    // This only changes alpha; reduced motion keeps the geometry stationary above.
+    reveal: p,
+  };
 }
