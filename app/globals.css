@@ -12,7 +12,7 @@
 @media(hover:hover) and (pointer:fine){.bag-button:hover{opacity:.65}}
 @media(min-width:1600px){.product-footer{margin-left:auto;margin-right:auto;width:1418px}.product-stage{min-height:730px}.product-visual{min-height:730px}.product-copy{padding-top:35px}.breadcrumb{margin-bottom:52px}.description{font-size:13px}.notes-grid{min-height:90px}.purchase-summary{margin-top:30px}}
 @media(max-width:1100px){.site-header{padding:0 4%}.product-stage{padding:0 4%;grid-template-columns:48% 52%}.product-copy{max-width:420px}.product-visual{margin-right:-20px}.shipping span{display:none}.product-footer{margin:0 4%;gap:25px}.character{font-size:22px}.description{max-width:350px}.visual-caption{left:25px;right:10px}}
-@media(max-width:760px){.site-header{height:82px;grid-template-columns:1fr 1fr}.wordmark{font-size:24px}.wordmark span{font-size:7px}.site-header nav{display:none}.product-stage{display:flex;flex-direction:column;padding:0 6%}.product-visual{order:0;min-height:430px;margin:0 -6.8%}.product-copy{order:1;max-width:none;padding:5px 0 30px}.visual-caption{top:23px;left:7%;right:7%}.bottle-scene-wrap{inset:-6px 0 14px}.scene-controls{bottom:0;gap:10px}.interaction-hint{font-size:9px}.breadcrumb{display:none}.edition{font-size:9px;margin-top:15px}.product-copy h1{font-size:77px;margin-top:7px}.character{font-size:25px;margin-bottom:16px}.description{max-width:none;font-size:12px;line-height:1.85}.scent-signature{margin:18px 0 23px}.notes-grid p{font-size:10px}.purchase-summary{margin:15px 0}.shipping{font-size:9px;margin-top:13px}.product-footer{margin:0 6%;display:grid;grid-template-columns:1fr 1fr;gap:19px;font-size:8px;padding:25px 0}.product-footer>a{margin:0}.atmosphere-layer{background:radial-gradient(circle at 80% 20%,color-mix(in srgb,var(--orb),transparent 20%),transparent 60%),linear-gradient(150deg,var(--paper),color-mix(in srgb,var(--wash),white 20%))}}
+@media(max-width:900px){.site-header{height:82px;grid-template-columns:1fr 1fr}.wordmark{font-size:24px}.wordmark span{font-size:7px}.site-header nav{display:none}.product-stage{display:flex;flex-direction:column;padding:0 6%}.product-visual{order:0;min-height:430px;margin:0 -6.8%}.product-copy{order:1;max-width:none;padding:5px 0 30px}.visual-caption{top:23px;left:7%;right:7%}.bottle-scene-wrap{inset:-6px 0 14px}.scene-controls{bottom:0;gap:10px}.interaction-hint{font-size:9px}.breadcrumb{display:none}.edition{font-size:9px;margin-top:15px}.product-copy h1{font-size:77px;margin-top:7px}.character{font-size:25px;margin-bottom:16px}.description{max-width:none;font-size:12px;line-height:1.85}.scent-signature{margin:18px 0 23px}.notes-grid p{font-size:10px}.purchase-summary{margin:15px 0}.shipping{font-size:9px;margin-top:13px}.product-footer{margin:0 6%;display:grid;grid-template-columns:1fr 1fr;gap:19px;font-size:8px;padding:25px 0}.product-footer>a{margin:0}.atmosphere-layer{background:radial-gradient(circle at 80% 20%,color-mix(in srgb,var(--orb),transparent 20%),transparent 60%),linear-gradient(150deg,var(--paper),color-mix(in srgb,var(--wash),white 20%))}}
 @media(max-width:370px){.add-button,.buy-button{padding:0 14px;font-size:11px}.product-copy h1{font-size:68px}.character{font-size:22px}.cart-sheet[data-slot=sheet-content]{padding:23px}.cart-photo{width:76px}.cart-item{gap:13px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
@@ -26,7 +26,7 @@
 .buy-button:not([aria-disabled=true]):hover{transform:translateY(-2.5px);background:color-mix(in srgb,var(--deep),transparent 86%);border-color:var(--deep);box-shadow:0 12px 28px -4px color-mix(in srgb,var(--deep),transparent 78%),inset 0 1px 1.5px rgba(255,255,255,.6)}.buy-button:not([aria-disabled=true]):hover:before{transform:translateX(140%) skewX(-16deg)}.buy-button:not([aria-disabled=true]):hover .btn-label{transform:translateX(3px)}.buy-button:not([aria-disabled=true]):hover .btn-icon-wrap{transform:translate(3px,-3px) scale(1.14);background:color-mix(in srgb,var(--deep),transparent 80%)}.buy-button:not([aria-disabled=true]):active{transform:translateY(0) scale(.985);box-shadow:0 3px 8px rgba(0,0,0,.04)}
 }
 @media(max-width:1250px){.fragrance-arrow-left{left:20px;right:auto}.fragrance-arrow-right{right:20px;left:auto}}
-@media(max-width:760px){.fragrance-arrow{width:44px;height:44px;top:67%}.fragrance-arrow-left{left:10px;right:auto}.fragrance-arrow-right{right:10px;left:auto}.product-visual{min-height:450px}.purchase-summary{gap:12px}.purchase-options{gap:8px}.purchase-options>.quantity{width:85px}}
+@media(max-width:900px){.fragrance-arrow{width:44px;height:44px;top:67%}.fragrance-arrow-left{left:10px;right:auto}.fragrance-arrow-right{right:10px;left:auto}.product-visual{min-height:450px}.purchase-summary{gap:12px}.purchase-options{gap:8px}.purchase-options>.quantity{width:85px}}
 @media(prefers-reduced-motion:reduce){.fragrance-arrow:hover svg,.add-button:hover .btn-icon-wrap,.buy-button:hover .btn-icon-wrap,.add-button:hover .btn-label,.buy-button:hover .btn-label{transform:none!important}.add-button:before,.buy-button:before{display:none}.add-button:hover,.buy-button:hover{transform:none!important}}
 
 @keyframes bagBump{0%{transform:scale(1)}28%{transform:scale(1.26) translateY(-2px);filter:drop-shadow(0 0 12px var(--orb,#1d65aa))}55%{transform:scale(0.92) translateY(1px)}78%{transform:scale(1.08) translateY(-1px)}100%{transform:scale(1);filter:none}}
@@ -49,9 +49,103 @@
 .note-ingredients{display:block;font-size:10px;line-height:1.6;font-weight:500;letter-spacing:.015em;opacity:.92}
 .note-ingredients>span{display:block}
 @media(max-width:1100px){.fragrance-note-label{width:130px}.note-tier{font-size:15px}.note-ingredients{font-size:9px}}
-@media(max-width:760px){.fragrance-note-label{width:100px}.note-tier{font-size:14px;margin-bottom:3px}.note-ingredients{font-size:9px;line-height:1.5}.fragrance-note-aura{inset:10% 0 15%}}
+@media(max-width:900px){.fragrance-note-label{width:100px}.note-tier{font-size:14px;margin-bottom:3px}.note-ingredients{font-size:9px;line-height:1.5}.fragrance-note-aura{inset:10% 0 15%}}
 @media(prefers-reduced-motion:reduce){.fragrance-note-label{will-change:opacity}}
 
-@media(max-width:760px){.fragrance-arrow{top:83%}}
+@media(max-width:900px){.fragrance-arrow{top:83%}}
 
 .scene-controls{z-index:5}
+
+
+/* Readable supporting typography keeps the bottle as the visual anchor. */
+:root {
+  --type-body: clamp(1rem, .94rem + .12vw, 1.0625rem);
+  --type-detail: .875rem;
+  --type-caption: .75rem;
+}
+.site-header nav, .bag-button { font-size: var(--type-detail); }
+.bag-count { font-size: .75rem; width: 26px; height: 26px; }
+.wordmark span { font-size: .59375rem; }
+.product-copy { min-width: 0; }
+.breadcrumb { font-size: var(--type-caption); opacity: .78; margin-bottom: 30px; }
+.edition { font-size: var(--type-caption); letter-spacing: .035em; }
+.character { margin-bottom: 20px; }
+.description {
+  font-size: var(--type-body);
+  line-height: 1.75;
+  max-width: 43ch;
+  color: color-mix(in srgb, var(--deep), transparent 8%);
+}
+.scent-signature { font-size: .8125rem; line-height: 1.6; flex-wrap: wrap; gap: 7px 12px; margin: 20px 0; }
+.detail-tabs-list { height: auto!important; min-height: 44px; gap: 24px!important; }
+.detail-tabs-list [data-slot=tabs-trigger] { font-size: var(--type-detail); min-height: 44px; padding: 10px 0 12px!important; opacity: .75; }
+.notes-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding-top: 18px; min-height: 104px; }
+.notes-grid span { font-size: var(--type-caption); opacity: .78; }
+.notes-grid p { font-size: var(--type-detail); line-height: 1.65; margin-top: 7px; }
+.tab-paragraph { font-size: .9375rem; line-height: 1.75; min-height: 104px; padding-top: 18px; }
+.purchase-summary { gap: 16px; margin: 24px 0 18px; }
+.purchase-options { gap: 10px; flex-shrink: 0; }
+.size-choice { font-size: .8125rem; min-height: 44px; gap: 12px; padding: 11px 12px; white-space: nowrap; }
+.size-choice span:nth-child(2) { font-size: var(--type-caption); opacity: .78; }
+.purchase-options>.quantity { width: 96px; height: 44px; }
+.quantity output { font-size: var(--type-detail); }
+.quantity button { min-width: 32px; min-height: 44px; }
+.price { flex-shrink: 0; }
+.price strong { font-size: 1.625rem; }
+.price span { font-size: .71875rem; opacity: .78; }
+.add-button, .buy-button, .add-button .btn-label, .buy-button .btn-label { font-size: .9375rem; letter-spacing: .02em; }
+.add-button, .buy-button { min-height: 56px; }
+.shipping { font-size: .71875rem; line-height: 1.65; opacity: .8; flex-wrap: wrap; white-space: normal; }
+.shipping span { font-size: inherit; }
+.visual-caption { font-size: .625rem; opacity: .75; }
+.interaction-hint { font-size: .75rem; min-height: 44px; }
+.reset-button { width: 36px; height: 36px; }
+.product-footer { font-size: var(--type-caption); line-height: 1.6; opacity: .8; flex-wrap: wrap; gap: 18px 32px; padding-block: 20px; }
+.note-tier { font-size: 18px; }
+.note-ingredients { font-size: 12px; line-height: 1.55; }
+.cart-sheet [data-slot=sheet-description], .cart-item p, .cart-total p { font-size: .8125rem; line-height: 1.7; }
+.cart-item p { opacity: .8; }
+.cart-item-bottom strong { font-size: .9375rem; }
+.cart-item-info { min-width: 0; }
+.cart-item-bottom { flex-wrap: wrap; }
+
+@media (min-width: 901px) and (max-width: 1100px) {
+  .product-stage { grid-template-columns: 48% 52%; }
+  .product-copy { padding-right: 18px; }
+  .description { max-width: none; }
+  .purchase-summary { flex-wrap: wrap; }
+  .price { margin-left: auto; }
+  .detail-tabs-list { gap: 20px!important; }
+  .scene-controls { gap: 12px; }
+  .interaction-hint { font-size: .6875rem; gap: 7px; }
+  .fragrance-note-label { width: 138px; }
+}
+@media (max-width: 900px) {
+  .product-copy { max-width: 640px; margin-inline: auto; padding-top: 20px; }
+  .product-visual { min-height: clamp(460px, 65vw, 580px); }
+  .description { max-width: 43ch; }
+  .character { font-size: clamp(24px, 3.2vw, 28px); }
+  .edition { margin-top: 8px; }
+  .notes-grid { min-height: 108px; gap: 14px; }
+  .product-footer { gap: 20px; }
+  .fragrance-note-label { width: 112px; }
+  .note-tier { font-size: 16px; }
+  .note-ingredients { font-size: 11px; }
+}
+@media (max-width: 480px) {
+  .purchase-summary { flex-wrap: wrap; gap: 14px; }
+  .purchase-options { width: 100%; justify-content: space-between; }
+  .price { width: 100%; flex-direction: row; align-items: baseline; justify-content: space-between; text-align: left; }
+  .detail-tabs-list { gap: 20px!important; }
+  .notes-grid { gap: 12px; }
+  .scene-controls { gap: 10px; }
+  .interaction-hint { gap: 7px; }
+  .product-footer { grid-template-columns: 1fr 1fr; column-gap: 18px; font-size: .71875rem; }
+  .product-footer>span, .product-footer>a { gap: 7px; }
+}
+@media (max-width: 360px) {
+  .product-copy h1 { font-size: 64px; }
+  .detail-tabs-list { gap: 16px!important; }
+  .product-footer { grid-template-columns: 1fr; }
+  .fragrance-note-label { width: 100px; }
+}
