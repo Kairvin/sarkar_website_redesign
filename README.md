@@ -1,6 +1,6 @@
 # Sarkar interactive product page
 
-React / Vinext / Three.js. The GLB assets in `public/models` are exported from the Blender source in the parent project's `assets/blender` folder.
+React / Next.js / Three.js. The GLB assets in `public/models` are exported from the Blender source in the parent project's `assets/blender` folder.
 
 `npm run dev` starts the local preview. `npm run build` produces the production build. `npx tsc --noEmit` checks types.
 
